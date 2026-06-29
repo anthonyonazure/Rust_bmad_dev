@@ -13,6 +13,7 @@ Installs the Rust Dev eXpert module into the current project. This module does n
 
 | File | Purpose |
 |------|---------|
+| `_bmad/rust-kb/section-0-meta.md` | KB meta-model (audience layers, rule format, evidence model). Reference only; not loaded by any agent. |
 | `_bmad/rust-kb/section-4-core.md` | 18 Always-on Core rules (CORE-001..018) — Amelia + Winston load always |
 | `_bmad/rust-kb/section-5-router.md` | Risk Router table — Amelia consults before every story |
 | `_bmad/rust-kb/section-6-packs.md` | 12 Conditional Risk Packs — Amelia loads the matching pack on trigger |
@@ -54,9 +55,10 @@ Check if `{project-root}/_bmad/rust-kb/section-4-core.md` exists.
 
 Create the directory `{project-root}/_bmad/rust-kb/` if it does not exist.
 
-Copy these four files from `{skill-root}/assets/kb-sections/` to `{project-root}/_bmad/rust-kb/`:
+Copy these five files from `{skill-root}/assets/kb-sections/` to `{project-root}/_bmad/rust-kb/`:
 
-- `section-4-core.md` — Always-on Core (CORE-001..018) + KB meta-model (sections 1-3)
+- `section-0-meta.md`: KB meta-model from sections 1-3 (audience layers, rule format, evidence model). Reference only, not loaded by any agent.
+- `section-4-core.md`: Always-on Core rules (CORE-001..018)
 - `section-5-router.md` — Risk Router table
 - `section-6-packs.md` — All 12 Conditional Risk Packs (single file, ~1400 lines)
 - `section-8-governance.md` — Builder/evaluator governance rules
@@ -131,7 +133,17 @@ python3 {skill-root}/scripts/merge-help-csv.py \
 
 If the script exits non-zero, surface the error and stop. Missing `module-help.csv` is not an error — the script creates it.
 
-### Step 6: Confirm and display greeting
+### Step 6: Validate the installed KB
+
+Run the KB integrity gate against the freshly installed files. This is a deterministic check, not LLM judgment: it confirms every normative rule carries its required fields, Layer/Importance values are valid, and no authoring-phase notes leaked into shipped content.
+
+```bash
+python3 {skill-root}/scripts/validate-kb.py --kb-dir "{project-root}/_bmad/rust-kb"
+```
+
+If the validator exits non-zero, the installed KB is malformed: surface the reported issues and stop rather than activating a degraded knowledge base. The same command runs in CI against `{skill-root}/assets/kb-sections` (its default path) before publishing.
+
+### Step 7: Confirm and display greeting
 
 Report the result:
 

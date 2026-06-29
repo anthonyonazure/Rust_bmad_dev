@@ -1,0 +1,3 @@
+# Python bytecode (generated when running the rdx-setup scripts)
+__pycache__/
+*.pyc

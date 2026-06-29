@@ -1,112 +1,13 @@
-# Rust knowledge base for BMAD implementation agents
+# RDX Rust KB: Always-on Core rules (CORE-001..018)
 
-
-## 1. Audience layers
-
-The final knowledge base remains one file, but its sections have distinct audiences and loading behavior.
-
-| Layer | Audience | Loading behavior | Content boundary |
-|---|---|---|---|
-| Always-on core | Rust implementation agent | Loaded for every Rust implementation story | Compact architectural principles only; no tool-specific cookbook or version-sensitive recipes. |
-| Risk router | Builder/router and implementation agent | Loaded before selecting conditional packs | Positive triggers, negative triggers, minimum pack, escalation triggers, and validation family. |
-| Conditional risk packs | Implementation agent plus specialist reviewers when triggered | Loaded only when story, manifest, or diff signals match | Normative rules for async, unsafe, FFI, macros, public API, Cargo, data/security/I/O, DB/distributed, operations, and performance/portability. |
-| Reference recipes | Implementation agent on demand | Loaded for specific diagnostics, APIs, or optimization tasks | Non-normative techniques, tool invocations, version assumptions, and narrow compiler/API recipes. |
-| Builder/evaluator governance | Builder, evaluator, workflow owner | Not loaded as implementation-agent behavior by default | Protected artifacts, approval trails, required reads, transcript grading, role ownership, and behavior evals. |
-
-Audience boundaries:
-
-- Implementation agents get section `4` always, use section `5` to choose conditional packs, load section `6` only for matched triggers, and consult section `7` only for narrow diagnostics or techniques.
-- Builder/router decisions select packs and escalation paths; they are not extra Rust coding obligations unless a story explicitly assigns that workflow role.
-- Evaluator/governance rules control protected artifacts, approvals, transcript review, and behavior evaluation; they must not be rewritten as implementation-agent Rust rules.
-
-
-## 2. Normative rule format
-
-Normative rules use this shape:
-
-```markdown
-### <STABLE-ID> — <Title>
-
-- **Layer:** CORE | RISK_PACK | GOVERNANCE
-- **Importance:** CORE | COMMON | CONDITIONAL | ADVANCED | HIGH_ASSURANCE
-- **Trigger:** <activation condition; CORE uses Always>
-- **Risk:** <failure mode prevented>
-- **Rule:** <one main requirement>
-- **Required reasoning:** <what the agent must determine before acting>
-- **Validation:** <how compliance is checked>
-- **Exceptions:** <narrow justified exceptions>
-- **Sources:** <old IDs and verified primary sources when needed>
-```
-
-`Layer` controls loading. `Importance` is the priority of a rule after its layer has been activated, not a separate loading mechanism. A rule is always-on only when `Layer: CORE` and `Trigger: Always`; `Importance: CORE` inside a risk pack means "minimum rule for that triggered pack" and must not be promoted into global behavior.
-
-Stable ID namespaces and aliases:
-
-- Active IDs are the heading IDs in this file. 
-- IDs use these namespaces:
-
-| Namespace | Owner |
-|---|---|
-| `CORE-###` | Always-on implementation rules in section `4`. |
-| `RP-<PACK>-###` | Conditional risk-pack rules in section `6`, where `<PACK>` is one of `ASYNC`, `UNSAFE`, `FFI`, `MACRO`, `API`, `CARGO`, `TEST`, `DATA`, `SEC`, `IO`, `DB`, `TIME`, `OPS`, or `PERF`. |
-| `REC-<DOMAIN>-###` | Reference recipes in section `7`; recipes are not normative unless an active rule or story contract calls for them. |
-| `GOV-###` | Builder/evaluator governance rules in section `8`. |
-
-
-Recipe entries use this shape:
-
-```markdown
-### <RECIPE-ID> — <Title>
-
-- **Use when:** ...
-- **Technique:** ...
-- **Do not infer:** ...
-- **Version assumptions:** ...
-- **Related rules:** ...
-```
-
-## 3. Knowledge boundaries and evidence model
-
-Boundary between normative rules and recipes:
-
-- Use a normative rule only for a durable failure mechanism that an implementation agent must reason about after the rule's layer and trigger are active.
-- Use a recipe for diagnostic-specific compiler repairs, API incantations, tool flags, version-specific workarounds, and local optimization techniques.
-- A normative rule may reference a recipe as optional support, but the recipe must not create a new obligation unless a story contract or active rule calls for it.
-- If an old rule mixes a principle with concrete techniques, keep the principle in the canonical rule and park the techniques in section `7` for later recipe migration.
-- If a workaround depends on a crate/tool version or a generator bug, keep it out of normative rules until a primary source or local reproduction proves the exact trigger.
-
-Boundary between correctness and performance:
-
-- Correctness rules protect observable behavior, safety, lifecycle, data integrity, compatibility, or trust-boundary contracts; they must not be justified primarily by speed, allocation count, binary size, or compile time.
-- Performance rules and recipes require an explicit target, baseline, bottleneck, or resource budget; they must not weaken correctness, validation strength, public contracts, or error semantics to make a metric improve.
-- When a change affects both correctness and performance, keep the correctness invariant in the owning core or risk-pack rule and place the performance tradeoff in `6.11` or section `7`.
-- Optimization techniques are not substitutes for acceptance criteria, bug reproduction, safety arguments, or boundary validation.
-
-Boundary between language/tool contracts and project policy:
-
-- Use language/tool contract wording only for behavior guaranteed by Rust, Cargo, rustdoc, a target, or a dependency version that has been checked for the relevant context.
-- Use project-policy wording for choices such as MSRV, lockfile ownership, lint severity, dependency-source restrictions, public stability promises, docs.rs expectations, release/yank process, production observability, and approval trails.
-- If a rule depends on both, state both evidence classes separately so a reviewer can tell what would still be true in another Rust project.
-- Do not turn `pub`, duplicate resolved versions, native `links`, `+ Send`, docs.rs, SemVer, yank, or production operations into global requirements without the matching router trigger and policy source.
-
-Boundary between implementation behavior and validation evidence:
-
-- `Rule` and `Required reasoning` define what the implementation agent must do after the layer and trigger are active; `Validation` defines the evidence that lets review judge whether that behavior happened.
-- Validation evidence is selected from the story contract, repository harness, active risk packs, and observed failure mode. It is not an independent loading trigger and must not turn advanced tools, release gates, transcript review, or governance artifacts into always-on coding behavior.
-- A tool result is evidence only for the property the tool can exercise in the checked configuration. Do not describe compile, Miri, Loom, sanitizer, fuzz, benchmark, docs, or graph output as proof of broader semantic correctness, soundness, security, SemVer compatibility, or performance.
-- Evidence records should preserve command outcomes, baseline failures, assumptions, tool/version context, and skipped checks with reasons, while redacting secrets and raw sensitive data from shared surfaces.
-- Governance evidence such as approvals, protected-artifact trails, transcript grading, and behavior evals belongs in section `8`; implementation rules may point to that evidence boundary but must not require the implementation agent to act as evaluator by default.
-
-Caveat normalization:
-
-- State general caveats once at the owning layer, then keep individual rules focused on their specific exception or risk.
-- Prefer a short cross-reference over repeating long "not active unless triggered" caveats inside every pack or recipe. Section `1` owns audience/loading behavior, section `5` owns positive and negative triggers, section `6` owns pack-specific rules, section `7` owns narrow techniques, and section `8` owns governance.
-- Keep meaningful exceptions close to the rule that needs them, especially prototype/private-application mode, locally proven invariants, policy-approved release actions, target/toolchain assumptions, and explicit resource budgets.
-- When an exception is only a restatement of an already-owned boundary such as "not always-on", "not proof", "not a recipe", or "not a migration", use a short cross-reference instead of duplicating the caveat.
+> Loaded on every Rust implementation story. The meta-model (audience layers,
+> normative rule format, evidence model) lives in section-0-meta.md and is
+> intentionally not loaded here, to keep always-on context lean. Conditional
+> pack selection is governed by section-5-router.md.
 
 ## 4. Always-on core
 
-This section is populated incrementally during P1. It must end with 15-22 normalized rules and target 18 rules. It must not contain active tool-specific commands, version-specific flags, or cookbook techniques.
+This section holds the always-on core rules. It must not contain active tool-specific commands, version-specific flags, or cookbook techniques.
 
 ### CORE-001 — Contract before code
 
@@ -190,7 +91,7 @@ This section is populated incrementally during P1. It must end with 15-22 normal
 - **Required reasoning:** Compare the planned patch against allowed files, protected files, risk tags, public surface, dependency/toolchain policy, and validation scope; if the necessary fix exceeds the authorized contract or enters a governed boundary, do not make boundary-crossing edits until the contract or required owner decision is updated; independent, reversible diagnosis, reproduction, and validation may continue only when they cannot prejudice or assume the pending decision.
 - **Validation:** Diff review can connect every changed file and behavior to the task contract, with the applicable task or project authorization or governance evidence for any boundary expansion.
 - **Exceptions:** A task may intentionally authorize broader refactors or boundary changes; a separate approval trail is required only when applicable project governance says so.
-- **Sources:** `RUST-AGENT-003`, `RUST-AGENT-009`, `RUST-ANTI-006`; audit minimal core item 7 and anti-pattern section 22. Boundary-escalation routing details remain deferred to router/governance phases.
+- **Sources:** `RUST-AGENT-003`, `RUST-AGENT-009`, `RUST-ANTI-006`; audit minimal core item 7 and anti-pattern section 22. Boundary-escalation routing is owned by the risk router (section 5) and governance (section 8).
 
 ### CORE-008 — Errors are part of the specification
 
@@ -214,7 +115,7 @@ This section is populated incrementally during P1. It must end with 15-22 normal
 - **Required reasoning:** For each lifecycle dimension actually touched, identify the resource or task owner, the explicit completion path, the fallback behavior on `Drop`, what cancellation may skip, whether the operation is cancel-safe, how each relevant long-lived task is awaited, stored, supervised, aborted, or intentionally detached, and where cleanup failures become visible.
 - **Validation:** When the relevant lifecycle behavior is observable and a suitable harness exists, targeted cleanup, shutdown, cancellation, or lifecycle tests exercise it; otherwise focused integration or review evidence states how failure or accepted loss is surfaced and why executable validation was not feasible.
 - **Exceptions:** Ordinary RAII/`Drop` remains appropriate for infallible local resource release and as a safety fallback; best-effort detached cleanup is acceptable only when loss semantics are explicit and not correctness-critical.
-- **Sources:** `RUST-ERR-003`, core parts of `RUST-ASYNC-003`, `RUST-ASYNC-004`, `RUST-ASYNC-021`, `RUST-OPS-007`; audit minimal core item 9 and merge map. Async/ops pack details remain deferred to P9/P17.
+- **Sources:** `RUST-ERR-003`, core parts of `RUST-ASYNC-003`, `RUST-ASYNC-004`, `RUST-ASYNC-021`, `RUST-OPS-007`; audit minimal core item 9 and merge map. Async/ops pack details live in the async and operations packs (section 6).
 
 ### CORE-010 — Validate external boundaries
 
@@ -226,7 +127,7 @@ This section is populated incrementally during P1. It must end with 15-22 normal
 - **Required reasoning:** Identify which values originate outside the trusted domain; which boundary dimensions actually exist; whether invalid data should be rejected, reported, saturated, wrapped, normalized, resumed, rolled back, or accepted as lossy behavior; which integer operations can overflow or underflow; whether checked, saturating, wrapping, or ordinary arithmetic follows a proven contract; and whether a boundary-specific pack must supply stricter rules.
 - **Validation:** Boundary tests or review cover representative cases only for dimensions present in the contract, such as invalid values, relevant zero or extreme values, narrowing, encoding failures, or observable partial progress; any lossy, saturating, wrapping, or checked-failure behavior is named and documented at the boundary.
 - **Exceptions:** Internally bounded arithmetic, loop counters, constant expressions, and local primitives do not need extra ceremony when their bounds or overflow behavior follow from a proven local invariant or explicit project contract; explicitly lossy, saturating, or modular APIs are valid when their names and contract make that behavior clear.
-- **Sources:** `RUST-TYPE-010`, `RUST-API-027`, `RUST-DATA-002`; audit minimal core item 10. Detailed parser, binary, public API, and I/O policies remain deferred to P13/P16.
+- **Sources:** `RUST-TYPE-010`, `RUST-API-027`, `RUST-DATA-002`; audit minimal core item 10. Detailed parser, binary, public API, and I/O policies live in the data/security/I/O and public API packs (section 6).
 
 ### CORE-011 — Keep the compiler in the loop
 

@@ -18,9 +18,11 @@ RDX distributes a curated Rust KB across three agents, each getting exactly the 
 
 ### Knowledge Base Structure
 
-The KB is organized into four loadable sections installed at `_bmad/rust-kb/`:
+The KB is installed at `_bmad/rust-kb/`. Four sections are loaded into agents; `section-0-meta.md` is reference only (not loaded), keeping the always-on context lean:
 
 ```
+section-0-meta.md        ← KB meta-model: audience layers, rule format, evidence
+                            model. Reference only, not loaded by any agent.
 section-4-core.md        ← 18 Always-on Core rules (Amelia + Winston)
 section-5-router.md      ← Risk Router: 12 conditional packs with triggers
 section-6-packs.md       ← All 12 packs: async, unsafe, FFI, macros, API,
@@ -124,7 +126,8 @@ Conditional packs are loaded on demand — Amelia never bloats her context with 
 │   │   ├── module-setup.md             ← config registration logic
 │   │   ├── module-help.csv             ← capabilities for /bmad-help
 │   │   ├── kb-sections/
-│   │   │   ├── section-4-core.md       ← 18 CORE rules + KB meta-model
+│   │   │   ├── section-0-meta.md       ← KB meta-model (reference, not loaded)
+│   │   │   ├── section-4-core.md       ← 18 Always-on Core rules
 │   │   │   ├── section-5-router.md     ← Risk Router table
 │   │   │   ├── section-6-packs.md      ← 12 conditional packs (~1400 lines)
 │   │   │   └── section-8-governance.md ← governance rules
@@ -134,7 +137,8 @@ Conditional packs are loaded on demand — Amelia never bloats her context with 
 │   │       └── bmad-agent-pm.toml      ← John: governance + grading
 │   └── scripts/
 │       ├── merge-config.py             ← writes to _bmad/config.yaml
-│       └── merge-help-csv.py           ← writes to _bmad/module-help.csv
+│       ├── merge-help-csv.py           ← writes to _bmad/module-help.csv
+│       └── validate-kb.py              ← KB integrity gate (CI + install check)
 └── .claude-plugin/
     └── marketplace.json                ← BMad marketplace manifest
 ```
